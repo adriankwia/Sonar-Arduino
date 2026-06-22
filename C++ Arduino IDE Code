@@ -1,0 +1,83 @@
+#include <hcsr04.h>
+
+#include <Servo.h>
+#include "SR04.h"
+
+const int buzzerPin = 8;
+const int servoPin = 9;
+const int triggerPin = 12;
+const int echoPin = 11;
+
+Servo myservo;
+SR04 mySensor = SR04(echoPin, triggerPin);
+
+long distance;
+
+void setup() {
+  myservo.attach(servoPin);
+  Serial.begin(9600);
+  pinMode(buzzerPin, OUTPUT);
+  distance = 999;
+}
+
+int printDistance(int i, int distance) // distance func
+{
+    Serial.print(i);
+    Serial.print(",");
+    Serial.print(distance);
+    Serial.print("."); // single clean delimiter, no "cm", no extra newline
+}
+
+
+
+
+void loop()
+{
+  for(int i = 0; i <= 180; i++) // loops from 0 to 180 degrees
+  {
+    myservo.write(i); // changes servo angle to that of i
+    delay(20); // slight delay per angle
+
+    distance = mySensor.Distance();
+    printDistance(i, distance);
+
+    if(distance < 35)
+    {
+      int beepInterval = map(distance, 35, 0, 100, 1); // farthest distance it'll pick up, closest distance, speed of beep for farthesst detected, speed of beep for closest
+      beepBuzzer(beepInterval);
+    }
+
+  }
+  for(int i = 180; i >= 0; i--) // loops the other way from 180 back to 0 degrees
+  {
+    myservo.write(i); 
+    delay(20); 
+
+    distance = mySensor.Distance();
+    printDistance(i, distance);
+
+    if(distance < 35)
+    {
+      int beepInterval = map(distance, 35, 0, 100, 1); // farthest distance it'll pick up, closest distance, speed of beep for farthesst detected, speed of beep for closest
+      beepBuzzer(beepInterval);
+    }
+    
+
+  }
+
+}
+
+void beepBuzzer(int beepInterval)
+{
+  //digitalWrite(buzzerPin, HIGH);
+
+  //delay(beepInterval);
+  //digitalWrite(buzzerPin, LOW);
+  //delay(1);
+
+  tone(buzzerPin, 2500); // tone
+  delay(beepInterval);
+  noTone(buzzerPin);
+  delay(1);
+}
+
