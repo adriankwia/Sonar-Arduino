@@ -1,0 +1,24 @@
+# Arduino Sonar Radar
+
+Real-time Sonar tracking using Arduino, HC-SR04 ultrasonic sensor, and Processing.
+The sensor sits on a servo that sweeps 0–180 degrees, measuring distance at each angle
+and streaming the data over through serial. Processing renders it as a live radar display with a
+trail sweeping back and forth, with a slight fade for a realistic touch.
+
+How It Works
+- Servo sweeps back and forth, HC-SR04 measures distance at each degree
+- Arduino sends `angle,distance.` over serial (ex: `90,24.`)
+- Processing reads the stream and draws the radar line in real time for every angle
+- Green line = nothing detected, red line = object within programmed distance (35cm)
+- Red line length is based on object distance to sensor
+- Beeping speed is also based on object distance to sensor (closer = quicker beeps)
+- Semi-transparent fade overlay creates the sonar persistence/trail effect
+
+Setup
+1. Wire components and upload `sonar.ino` via Arduino IDE
+2. Close Serial Monitor (port must be free)
+3. Open code in Processing, and make sure COM port is the same as Arduino
+4. Run the sketch
+
+Extra Notes
+- Arduino Serial Monitor and Processing cannot share the COM port simultaneously
