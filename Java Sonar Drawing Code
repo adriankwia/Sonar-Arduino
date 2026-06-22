@@ -1,0 +1,126 @@
+import processing.serial.*;
+
+Serial myPort;
+
+int angle = 90;
+int distance = 999;
+int maxDistance = 35;
+
+void setup()
+{
+  size(1080, 720);
+  smooth();
+  myPort = new Serial(this, "COM3", 9600);
+  myPort.bufferUntil('.');
+}
+
+void draw()
+{
+  // semi-transparent black overlay instead of a hard clear
+  // lower alpha (e.g. 10-15) = longer trail, higher alpha (e.g. 40-60) = shorter trail
+  noStroke();
+  fill(0, 20);
+  rect(0, 0, width, height);
+
+  drawRadar();
+  drawSweepLine();
+  drawText();
+}
+
+void drawRadar()
+{
+  pushMatrix();
+  translate(width/2, height - 50);
+  noFill();
+  strokeWeight(2);
+  stroke(100, 250, 25);
+
+  float maxRadius = (width - 100) / 2.0;
+
+  int numberOfCircles = 4;
+  for (int i = 1; i <= numberOfCircles; i++)
+  {
+    float radius = maxRadius * (i / (float)numberOfCircles);
+    arc(0, 0, radius * 2, radius * 2, PI, TWO_PI);
+  }
+
+  for (int a = 0; a <= 180; a += 30)
+  {
+    float x = maxRadius * cos(radians(a));
+    float y = -maxRadius * sin(radians(a));
+    line(0, 0, x, y);
+  }
+
+  line(-maxRadius, 0, maxRadius, 0);
+  popMatrix();
+}
+
+void drawSweepLine()
+{
+  pushMatrix();
+  translate(width/2, height - 50);
+  float maxRadius = (width - 100) / 2.0;
+
+  if (distance < maxDistance)
+  {
+    float pixelDist = map(distance, 0, maxDistance, 0, maxRadius);
+    strokeWeight(10);
+    stroke(255, 0, 0);
+    float x2 = pixelDist * cos(radians(angle));
+    float y2 = -pixelDist * sin(radians(angle));
+    line(0, 0, x2, y2);
+
+    fill(255, 0, 0);
+    noStroke();
+    ellipse(x2, y2, 14, 14);
+  }
+  else
+  {
+    strokeWeight(6);
+    stroke(50, 250, 50);
+    float x2 = maxRadius * cos(radians(angle));
+    float y2 = -maxRadius * sin(radians(angle));
+    line(0, 0, x2, y2);
+  }
+
+  popMatrix();
+}
+
+void drawText()
+{
+  fill(0);
+  noStroke();
+  rect(0, height - 50, width, 50);
+
+  fill(50, 250, 50);
+  textSize(20);
+  textAlign(LEFT, CENTER);
+  String distLabel = (distance < maxDistance) ? distance + " cm" : "out of range";
+  text("Angle: " + angle + "°   Distance: " + distLabel, 20, height - 25);
+}
+
+void serialEvent(Serial myPort)
+{
+  String rawData = myPort.readStringUntil('.');
+  if (rawData == null) return;
+
+  rawData = rawData.trim();
+  if (rawData.length() == 0) return;
+
+  if (rawData.charAt(rawData.length() - 1) == '.')
+  {
+    rawData = rawData.substring(0, rawData.length() - 1);
+  }
+
+  int commaIndex = rawData.indexOf(',');
+  if (commaIndex == -1) return;
+
+  try {
+    String angleStr = rawData.substring(0, commaIndex).trim();
+    String distStr = rawData.substring(commaIndex + 1).trim();
+    angle = constrain(int(angleStr), 0, 180);
+    distance = int(distStr);
+  } catch (Exception e) {
+    println("Bad serial data: [" + rawData + "]");
+  }
+}
